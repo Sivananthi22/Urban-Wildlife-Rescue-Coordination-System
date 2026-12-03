@@ -76,7 +76,7 @@ public final class RescueIncident implements Comparable<RescueIncident> {
         if (status != IncidentStatus.PENDING_ASSIGNMENT) {
             throw new IllegalStateException("Incident " + incidentId + " is already assigned");   // unchecked
         }
-        if (!team.hasAllEquipment(requiredEquipment)) {
+        if (!team.hasEquipment(requiredEquipment)) {
             throw new MissingEquipmentException(team.getTeamId(), incidentId);
         }
         team.reserveSlot();                // may throw TeamUnavailableException
