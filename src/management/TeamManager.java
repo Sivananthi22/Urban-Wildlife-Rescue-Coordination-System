@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // Holds all the rescue teams.
-// Aggregation: TeamManager o-- RescueTeam (the teams are created here and kept in the list)
+// Composition: TeamManager *-- RescueTeam (the teams are created inside registerTeam and kept in the list)
 public class TeamManager {
     private List<RescueTeam> teams = new ArrayList<>();
     private TeamValidator validator;
@@ -74,4 +74,3 @@ public class TeamManager {
         return new ArrayList<>(teams);
     }
 }
-w
