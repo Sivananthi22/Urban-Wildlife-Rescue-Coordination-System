@@ -1,8 +1,4 @@
-package urbanwildliferescuecoordination.enums;
+package enums;
 
-public enum PriorityLevel {
-    CRITICAL,
-    HIGH,
-    MEDIUM,
-    LOW
-}
+// CRITICAL is first, so sorting by the natural order puts Critical incidents on top
+public enum PriorityLevel { CRITICAL, HIGH, MEDIUM, LOW }

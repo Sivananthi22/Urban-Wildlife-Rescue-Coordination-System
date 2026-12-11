@@ -1,4 +1,3 @@
 package enums;
 
-public enum IncidentStatus {
-}
+public enum IncidentStatus { PENDING_ASSIGNMENT, ASSIGNED, IN_PROGRESS, COMPLETED }
