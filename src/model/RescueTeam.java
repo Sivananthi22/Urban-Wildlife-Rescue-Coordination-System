@@ -125,8 +125,7 @@ public class RescueTeam {
     synchronized void reserveSlot() throws TeamUnavailableException {
 
         if (!isAvailable()) {
-            throw new TeamUnavailableException(
-                    "Team " + teamId + " is not available.");
+            throw new TeamUnavailableException(teamId);
         }
 
         currentWorkload++;
