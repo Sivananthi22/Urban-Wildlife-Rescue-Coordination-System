@@ -8,13 +8,12 @@ import enums.RiskLevel;
 import exceptions.DuplicateIncidentException;
 import exceptions.IncidentNotFoundException;
 import exceptions.InvalidStatusChangeException;
+import exceptions.InvalidTeamException;
 import exceptions.RescueSystemException;
 import model.RescueIncident;
 import model.RescueTeam;
 import model.Reporter;
 import processing.PriorityCalculator;
-import validation.AssignmentRequest;
-import validation.AssignmentValidator;
 import validation.IncidentRequest;
 import validation.IncidentValidator;
 
@@ -31,13 +30,10 @@ public class IncidentManager {
     private List<RescueIncident> incidents = new ArrayList<>();
     private Map<String, Reporter> reporters = new HashMap<>();
     private IncidentValidator validator;
-    private AssignmentValidator assignmentValidator;
     private PriorityCalculator calculator;
 
-    public IncidentManager(IncidentValidator validator, AssignmentValidator assignmentValidator,
-                           PriorityCalculator calculator) {
+    public IncidentManager(IncidentValidator validator, PriorityCalculator calculator) {
         this.validator = validator;
-        this.assignmentValidator = assignmentValidator;
         this.calculator = calculator;
     }
 
@@ -116,10 +112,19 @@ public class IncidentManager {
         return pending;
     }
 
-    // Assign Rescue Team: check the team (Validate Team Assignment), then assign it
+    // Assign Rescue Team: the incident must be pending and the team must handle the animal.
+    // RescueIncident.assignTeam() then checks the equipment and the workload in one step,
+    // so two threads can never take the last place of a team.
     public void assignTeam(RescueIncident incident, RescueTeam team) throws RescueSystemException {
-        assignmentValidator.validate(new AssignmentRequest(incident, team));
-        incident.assignTeam(team);        // checks again, because another thread may have taken the team
+        if (incident.getStatus() != IncidentStatus.PENDING_ASSIGNMENT) {
+            throw new InvalidStatusChangeException("Incident " + incident.getIncidentId()
+                    + " is already assigned");
+        }
+        if (!team.canHandle(incident.getAnimal())) {
+            throw new InvalidTeamException("Team " + team.getTeamId() + " cannot handle "
+                    + incident.getAnimal().getAnimalType() + " incidents");
+        }
+        incident.assignTeam(team);
     }
 
     // Update Incident Status: only these changes are allowed
