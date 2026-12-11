@@ -46,7 +46,7 @@ public final class RescueIncident implements Comparable<RescueIncident> {
         this.reportTime = LocalDateTime.now();
         this.reporter = reporter;
         // Composition: the parts (Animal, Location) are created INSIDE the whole
-        this.animal = createAnimal(animalType, condition);
+        this.animal = new Animal(animalType, condition);
         this.location = new Location(address, riskLevel);
         this.numberOfAnimals = numberOfAnimals;
         this.immediateDanger = immediateDanger;
@@ -62,14 +62,6 @@ public final class RescueIncident implements Comparable<RescueIncident> {
         return "INC" + counter.incrementAndGet();
     }
 
-    private static Animal createAnimal(AnimalType type, AnimalCondition condition) {
-        return switch (type) {
-            case BIRD -> new Bird(condition);
-            case REPTILE -> new Reptile(condition);
-            case MAMMAL -> new Mammal(condition);
-        };
-    }
-
     // synchronized: two coordinators must not assign the same incident at once
     public synchronized void assignTeam(RescueTeam team)
             throws TeamUnavailableException, MissingEquipmentException {
@@ -82,6 +74,36 @@ public final class RescueIncident implements Comparable<RescueIncident> {
         team.reserveSlot();                // may throw TeamUnavailableException
         this.assignedTeam = team;
         this.status = IncidentStatus.ASSIGNED;
+    }
+
+    // Used when an incident is loaded from a file: raises the ID counter so that
+    // a new incident never gets an ID that is already in the file
+    static void raiseCounterFor(String savedId) {
+        if (savedId != null && savedId.startsWith("INC")) {
+            try {
+                int number = Integer.parseInt(savedId.substring(3));
+                counter.accumulateAndGet(number, Math::max);
+            } catch (NumberFormatException e) {
+                // an ID in another format does not change the counter
+            }
+        }
+    }
+
+    // Used when an incident is loaded from a file: puts back the saved state.
+    // An incident that is still active takes a workload slot of its team again.
+    synchronized void restoreState(LocalDateTime savedTime, IncidentStatus savedStatus,
+                                   int score, PriorityLevel level, RescueTeam team)
+            throws TeamUnavailableException {
+        boolean active = savedStatus == IncidentStatus.ASSIGNED
+                || savedStatus == IncidentStatus.IN_PROGRESS;
+        if (team != null && active) {
+            team.reserveSlot();            // may throw TeamUnavailableException
+        }
+        this.reportTime = savedTime;
+        this.priorityScore = score;
+        this.priorityLevel = level;
+        this.status = savedStatus;
+        this.assignedTeam = team;
     }
 
     public synchronized void updateStatus(IncidentStatus newStatus) {
