@@ -1,15 +1,14 @@
-
 package model;
 
-import enums.AnimalType;
 import enums.AnimalCondition;
+import enums.AnimalType;
 import enums.RescueSkill;
 
 import java.util.List;
 
-public abstract class Animal {
+public class Animal {
 
-    // Common attributes shared by all animal categories
+    // Details of the animal that needs to be rescued
     private AnimalType animalType;
     private AnimalCondition condition;
 
@@ -30,9 +29,12 @@ public abstract class Animal {
         return condition;
     }
 
-    // Each animal category defines its own risk weight
-    public abstract int getRiskWeight();
+    // The risk weight and the skills come from the animal type (enum)
+    public int getRiskWeight() {
+        return animalType.getRiskWeight();
+    }
 
-    // Each animal category defines the skills required for rescue
-    public abstract List<RescueSkill> getRequiredSkills();
+    public List<RescueSkill> getRequiredSkills() {
+        return animalType.getRequiredSkills();
+    }
 }
