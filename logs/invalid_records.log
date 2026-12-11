@@ -1,0 +1,7 @@
+data/teams.csv line 5: The team must have at least one member
+data/incidents.csv line 5: Invalid animal type: DOG (use bird, reptile or mammal)
+data/incidents.csv line 6: Incident ID INC1002 already exists
+data/incidents.csv line 7: The location is missing
+data/incidents.csv line 8: Expected 17 columns but found 2
+data/teams.csv line 5: The team must have at least one member
+data/teams.csv line 5: The team must have at least one member
