@@ -5,3 +5,18 @@ data/incidents.csv line 7: The location is missing
 data/incidents.csv line 8: Expected 17 columns but found 2
 data/teams.csv line 5: The team must have at least one member
 data/teams.csv line 5: The team must have at least one member
+data/teams.csv line 5: The team must have at least one member
+data/teams.csv line 5: The team must have at least one member
+data/teams.csv line 5: The team must have at least one member
+data/incidents.csv line 2: Incident details are invalid:
+Invalid phone number. Enter an international number with its country code, e.g. +94775879309.
+data/incidents.csv line 3: Incident details are invalid:
+Invalid phone number. Enter an international number with its country code, e.g. +94775879309.
+data/incidents.csv line 4: Incident details are invalid:
+Invalid phone number. Enter an international number with its country code, e.g. +94775879309.
+data/incidents.csv line 5: Incident details are invalid:
+Invalid phone number. Enter an international number with its country code, e.g. +94775879309.
+data/incidents.csv line 6: Incident details are invalid:
+Invalid phone number. Enter an international number with its country code, e.g. +94775879309.
+data/incidents.csv line 7: Incident details are invalid:
+Invalid phone number. Enter an international number with its country code, e.g. +94775879309.

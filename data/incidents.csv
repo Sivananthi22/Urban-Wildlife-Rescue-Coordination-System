@@ -1,6 +1,2 @@
 incidentId,reportTime,animalType,condition,address,riskLevel,numberOfAnimals,immediateDanger,requiredEquipment,reporterName,reporterPhone,reporterEmail,staffMember,priorityScore,priorityLevel,status,assignedTeamId
-INC1001,2026-11-20T09:15,MAMMAL,INJURED,Duplication Road Colombo 03,HIGH,2,true,ANIMAL_CARRIER;,Nimal Perera,0771234567,nimal@mail.com,false,91,CRITICAL,ASSIGNED,T01
-INC1004,2026-12-11T06:36:10.630491600,MAMMAL,TRAPPED,Wattala,MEDIUM,6,true,,Meera,0775879309,meera@gmail.com,true,88,CRITICAL,PENDING_ASSIGNMENT,
-INC1005,2026-12-11T15:12:08.373251500,REPTILE,INJURED,Wattala,HIGH,8,false,,Meera,0773387868,meera@gmail.com,false,71,CRITICAL,PENDING_ASSIGNMENT,
-INC1002,2026-11-21T14:30,BIRD,TRAPPED,Galle Road Dehiwala,MEDIUM,1,false,CLIMBING_EQUIPMENT;,Sithara Weerasinghe,0779876543,sithara@mail.com,true,38,MEDIUM,PENDING_ASSIGNMENT,
-INC1003,2026-11-22T08:00,REPTILE,DISPLACED,Park Street Mount Lavinia,LOW,1,false,,Ayesha Fernando,0701122334,ayesha@mail.com,false,18,LOW,COMPLETED,T02
+INC1001,2026-12-12T11:27:36.544227800,MAMMAL,DISPLACED,Wattala,HIGH,5,true,,Siva,+94775879309,siva@gmail.com,true,81,CRITICAL,PENDING_ASSIGNMENT,

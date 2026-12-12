@@ -7,6 +7,7 @@ import enums.EquipmentType;
 import enums.IncidentStatus;
 import enums.PriorityLevel;
 import enums.RiskLevel;
+
 import exceptions.InvalidAnimalTypeException;
 import exceptions.InvalidIncidentDataException;
 import exceptions.InvalidPriorityException;
@@ -14,92 +15,107 @@ import exceptions.MissingLocationException;
 import exceptions.RescueSystemException;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 // Validates incident details before an incident is created.
 // Implements Validator<IncidentRequest> to provide a standard validation method.
 public class IncidentValidator implements Validator<IncidentRequest> {
 
     /*
-     * Checks all incident fields and returns every validation error.
-     * Unlike the old validate() method, this does not stop after the first error.
+     * Validates every field and returns errors using field names as keys.
+     *
+     * LinkedHashMap keeps errors in the same order as the form fields.
+     * This allows Main.java to identify and re-request only incorrect fields.
      */
-    public List<String> validateAll(IncidentRequest request) {
+    public Map<String, String> validateFields(IncidentRequest request) {
 
-        List<String> errors = new ArrayList<>();
+        Map<String, String> errors = new LinkedHashMap<>();
 
         // Check whether an incident request was provided.
         if (request == null) {
-            errors.add("No incident details were given.");
+            errors.put("all", "No incident details were given.");
             return errors;
         }
 
-        // Validate reporter information separately so all reporter errors are shown.
+        // Validate reporter information.
         checkReporter(request, errors);
 
         // Validate animal type.
         try {
             parseAnimalType(request.getAnimalType());
         } catch (RescueSystemException e) {
-            errors.add(e.getMessage());
+            errors.put("animalType", e.getMessage());
         }
 
         // Validate animal condition.
         try {
             parseCondition(request.getCondition());
         } catch (RescueSystemException e) {
-            errors.add(e.getMessage());
+            errors.put("condition", e.getMessage());
         }
 
         // Validate approximate location.
         try {
             checkLocation(request.getAddress());
         } catch (RescueSystemException e) {
-            errors.add(e.getMessage());
+            errors.put("address", e.getMessage());
         }
 
         // Validate location/environmental risk.
         try {
             parseRiskLevel(request.getRiskLevel());
         } catch (RescueSystemException e) {
-            errors.add(e.getMessage());
+            errors.put("riskLevel", e.getMessage());
         }
 
         // Validate the number of animals.
         try {
             parseNumberOfAnimals(request.getNumberOfAnimals());
         } catch (RescueSystemException e) {
-            errors.add(e.getMessage());
+            errors.put("numberOfAnimals", e.getMessage());
         }
 
         // Validate immediate danger.
         try {
             parseImmediateDanger(request.getImmediateDanger());
         } catch (RescueSystemException e) {
-            errors.add(e.getMessage());
+            errors.put("immediateDanger", e.getMessage());
         }
 
         // Validate whether the reporter is staff or a member of the public.
         try {
             parseStaffMember(request.getStaffMember());
         } catch (RescueSystemException e) {
-            errors.add(e.getMessage());
+            errors.put("staffMember", e.getMessage());
         }
 
-        // Validate equipment. An empty equipment field is allowed.
+        // Validate required equipment.
+        // An empty equipment field is allowed.
         try {
             parseEquipment(request.getRequiredEquipment());
         } catch (RescueSystemException e) {
-            errors.add(e.getMessage());
+            errors.put("requiredEquipment", e.getMessage());
         }
 
         return errors;
     }
 
     /*
-     * Keeps compatibility with the existing Validator interface.
-     * Other classes can still call validate(request).
-     * If errors exist, they are combined into one exception message.
+     * Validates all fields and returns only the error messages.
+     * This method is useful when another class needs a simple list of errors.
+     */
+    public List<String> validateAll(IncidentRequest request) {
+
+        Map<String, String> fieldErrors = validateFields(request);
+
+        return new ArrayList<>(fieldErrors.values());
+    }
+
+    /*
+     * Implements the Validator interface.
+     * If any validation errors exist, they are combined into one exception.
      */
     @Override
     public void validate(IncidentRequest request) throws RescueSystemException {
@@ -107,6 +123,7 @@ public class IncidentValidator implements Validator<IncidentRequest> {
         List<String> errors = validateAll(request);
 
         if (!errors.isEmpty()) {
+
             String message = "Incident details are invalid:"
                     + System.lineSeparator()
                     + String.join(System.lineSeparator(), errors);
@@ -115,29 +132,43 @@ public class IncidentValidator implements Validator<IncidentRequest> {
         }
     }
 
-    // Checks reporter details without stopping at the first invalid field.
-    private void checkReporter(IncidentRequest request, List<String> errors) {
+    /*
+     * Checks reporter information separately.
+     * Errors are stored against their corresponding field names.
+     */
+    private void checkReporter(
+            IncidentRequest request,
+            Map<String, String> errors) {
 
         // Reporter name is compulsory.
         if (isBlank(request.getReporterName())) {
-            errors.add("Reporter name is missing.");
+            errors.put("reporterName", "Reporter name is required.");
         }
 
-        // Phone must contain 9 to 12 digits, with an optional leading +.
+        // Phone number must use international format.
+        // Example: +94775879309 or +447911123456.
         String phone = request.getReporterPhone() == null
                 ? "" : request.getReporterPhone().trim();
 
-        if (!phone.matches("\\+?[0-9]{9,12}")) {
-            errors.add("Invalid phone number: " + phone
-                    + " (enter 9 to 12 digits, optionally starting with +).");
+        if (!phone.matches("^\\+[1-9][0-9]{7,14}$")) {
+
+            errors.put(
+                    "reporterPhone",
+                    "Invalid phone number. Enter an international number "
+                            + "with its country code, e.g. +94775879309."
+            );
         }
 
-        // Basic email format validation.
+        // Check the basic email address format.
         String email = request.getReporterEmail() == null
                 ? "" : request.getReporterEmail().trim();
 
         if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
-            errors.add("Invalid email address: " + email + ".");
+
+            errors.put(
+                    "reporterEmail",
+                    "Invalid email address. Please enter a valid email."
+            );
         }
     }
 
@@ -147,10 +178,13 @@ public class IncidentValidator implements Validator<IncidentRequest> {
 
         try {
             return AnimalType.valueOf(normalise(text));
+
         } catch (IllegalArgumentException e) {
+
             throw new InvalidAnimalTypeException(
                     "Invalid animal type: " + text
-                            + " (use bird, reptile or mammal)");
+                            + " (use bird, reptile or mammal)"
+            );
         }
     }
 
@@ -160,10 +194,13 @@ public class IncidentValidator implements Validator<IncidentRequest> {
 
         try {
             return AnimalCondition.valueOf(normalise(text));
+
         } catch (IllegalArgumentException e) {
+
             throw new InvalidPriorityException(
                     "Invalid condition: " + text
-                            + " (use injured, trapped, displaced or abandoned)");
+                            + " (use injured, trapped, displaced or abandoned)"
+            );
         }
     }
 
@@ -173,10 +210,13 @@ public class IncidentValidator implements Validator<IncidentRequest> {
 
         try {
             return RiskLevel.valueOf(normalise(text));
+
         } catch (IllegalArgumentException e) {
+
             throw new InvalidPriorityException(
                     "Invalid location risk: " + text
-                            + " (use low, medium or high)");
+                            + " (use low, medium or high)"
+            );
         }
     }
 
@@ -186,9 +226,12 @@ public class IncidentValidator implements Validator<IncidentRequest> {
 
         try {
             return PriorityLevel.valueOf(normalise(text));
+
         } catch (IllegalArgumentException e) {
+
             throw new InvalidPriorityException(
-                    "Invalid priority level: " + text);
+                    "Invalid priority level: " + text
+            );
         }
     }
 
@@ -198,9 +241,12 @@ public class IncidentValidator implements Validator<IncidentRequest> {
 
         try {
             return IncidentStatus.valueOf(normalise(text));
+
         } catch (IllegalArgumentException e) {
+
             throw new InvalidIncidentDataException(
-                    "Invalid status: " + text);
+                    "Invalid status: " + text
+            );
         }
     }
 
@@ -209,8 +255,10 @@ public class IncidentValidator implements Validator<IncidentRequest> {
             throws MissingLocationException {
 
         if (isBlank(address)) {
+
             throw new MissingLocationException(
-                    "The approximate location is missing.");
+                    "The approximate location is missing."
+            );
         }
     }
 
@@ -220,18 +268,23 @@ public class IncidentValidator implements Validator<IncidentRequest> {
 
         try {
             int number = Integer.parseInt(
-                    text == null ? "" : text.trim());
+                    text == null ? "" : text.trim()
+            );
 
             if (number <= 0) {
+
                 throw new InvalidIncidentDataException(
-                        "Number of animals must be at least 1.");
+                        "Number of animals must be at least 1."
+                );
             }
 
             return number;
 
         } catch (NumberFormatException e) {
+
             throw new InvalidIncidentDataException(
-                    "Number of animals must be a valid whole number: " + text);
+                    "Number of animals must be a valid whole number: " + text
+            );
         }
     }
 
@@ -250,7 +303,8 @@ public class IncidentValidator implements Validator<IncidentRequest> {
         }
 
         throw new InvalidIncidentDataException(
-                "Immediate danger must be yes or no: " + text);
+                "Immediate danger must be yes or no: " + text
+        );
     }
 
     // Converts staff/public into a boolean value used by the Reporter class.
@@ -270,7 +324,8 @@ public class IncidentValidator implements Validator<IncidentRequest> {
         }
 
         throw new InvalidIncidentDataException(
-                "Reporter type must be staff or public: " + text);
+                "Reporter type must be staff or public: " + text
+        );
     }
 
     /*
@@ -295,10 +350,15 @@ public class IncidentValidator implements Validator<IncidentRequest> {
             }
 
             try {
-                result.add(EquipmentType.valueOf(normalise(part)));
+                result.add(
+                        EquipmentType.valueOf(normalise(part))
+                );
+
             } catch (IllegalArgumentException e) {
+
                 throw new InvalidIncidentDataException(
-                        "Invalid equipment type: " + part.trim());
+                        "Invalid equipment type: " + part.trim()
+                );
             }
         }
 
@@ -310,9 +370,12 @@ public class IncidentValidator implements Validator<IncidentRequest> {
         return text == null || text.trim().isEmpty();
     }
 
-    // Makes enum input case-insensitive and accepts spaces as underscores.
-    // Example: "Climbing Equipment" becomes "CLIMBING_EQUIPMENT".
+    /*
+     * Makes enum input case-insensitive and accepts spaces as underscores.
+     * Example: "Climbing Equipment" becomes "CLIMBING_EQUIPMENT".
+     */
     private String normalise(String text) {
+
         return text == null
                 ? ""
                 : text.trim().toUpperCase().replace(' ', '_');

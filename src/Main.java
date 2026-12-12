@@ -1,5 +1,4 @@
 import concurrency.ConcurrentProcessor;
-import database.RescueDAO;
 import enums.IncidentStatus;
 import exceptions.FileOperationException;
 import exceptions.IncidentNotFoundException;
@@ -21,7 +20,6 @@ import validation.IncidentValidator;
 import validation.TeamRequest;
 import validation.TeamValidator;
 
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -41,7 +39,6 @@ public class Main {
             new IncidentManager(incidentValidator, calculator);
     private static final TeamManager teamManager = new TeamManager(teamValidator);
     private static final FileManager fileManager = new FileManager();
-    private static final RescueDAO dao = new RescueDAO();
 
     public static void main(String[] args) throws InterruptedException {
         System.out.println("=== Urban Wildlife Rescue Coordination System ===");
@@ -107,32 +104,119 @@ public class Main {
 
     // ---------- Report Incident ----------
 
+
+// ---------- Report Incident ----------
+
+
     private static void reportIncident() {
+
+        // Store the information entered by the Coordinator
+        String[] details = {
+                ask("Reporter name"),
+                ask("Reporter phone"),
+                ask("Reporter email"),
+                ask("Reporter type (staff/public)"),
+                ask("Animal type (bird/reptile/mammal)"),
+                ask("Condition (injured/trapped/displaced/abandoned)"),
+                ask("Approximate location"),
+                ask("Location risk (low/medium/high)"),
+                ask("Number of animals"),
+                ask("Immediate danger (yes/no)"),
+                ask("Special equipment, separated by ; (or press Enter)")
+        };
+
+        // Keep asking only for incorrect information
         while (true) {
+
             IncidentRequest request = new IncidentRequest(
-                    ask("Reporter name"), ask("Reporter phone"), ask("Reporter email"),
-                    ask("Reporter type (staff/public)"),
-                    ask("Animal type (bird/reptile/mammal)"),
-                    ask("Condition (injured/trapped/displaced/abandoned)"),
-                    ask("Approximate location"), ask("Location risk (low/medium/high)"),
-                    ask("Number of animals"), ask("Immediate danger (yes/no)"),
-                    ask("Special equipment, separated by ; (or press Enter)"));
-            try {
-                RescueIncident incident = incidentManager.reportIncident(request);
-                System.out.println("Incident " + incident.getIncidentId() + " reported. Priority: "
-                        + incident.getPriorityLevel() + " (" + incident.getPriorityScore() + ")");
-                saveIncidentData(incident);
-                return;
-            } catch (RescueSystemException e) {
-                // Reject Invalid Report
-                System.out.println("Report rejected: " + e.getMessage());
-                if (!ask("Correct the details and submit again? (y/n)").equalsIgnoreCase("y")) {
-                    System.out.println("Report cancelled.");
+                    details[0], details[1], details[2], details[3],
+                    details[4], details[5], details[6], details[7],
+                    details[8], details[9], details[10]
+            );
+
+            // Check every field and collect all validation errors
+            var errors = incidentValidator.validateFields(request);
+
+            if (!errors.isEmpty()) {
+
+                System.out.println("\nPlease correct the following details:");
+
+                for (var entry : errors.entrySet()) {
+                    System.out.println("- " + entry.getValue());
+                }
+
+                if (!ask("\nCorrect these fields? (y/n)").equalsIgnoreCase("y")) {
+                    System.out.println("Incident report cancelled.");
                     return;
                 }
+
+                // Ask only for fields that failed validation
+                for (String field : errors.keySet()) {
+
+                    switch (field) {
+                        case "reporterName" ->
+                                details[0] = ask("Reporter name");
+
+                        case "reporterPhone" ->
+                                details[1] = ask("Reporter phone");
+
+                        case "reporterEmail" ->
+                                details[2] = ask("Reporter email");
+
+                        case "staffMember" ->
+                                details[3] = ask("Reporter type (staff/public)");
+
+                        case "animalType" ->
+                                details[4] = ask("Animal type (bird/reptile/mammal)");
+
+                        case "condition" ->
+                                details[5] = ask("Condition (injured/trapped/displaced/abandoned)");
+
+                        case "address" ->
+                                details[6] = ask("Approximate location");
+
+                        case "riskLevel" ->
+                                details[7] = ask("Location risk (low/medium/high)");
+
+                        case "numberOfAnimals" ->
+                                details[8] = ask("Number of animals");
+
+                        case "immediateDanger" ->
+                                details[9] = ask("Immediate danger (yes/no)");
+
+                        case "requiredEquipment" ->
+                                details[10] = ask("Special equipment, separated by ;");
+
+                        case "all" -> {
+                            System.out.println("Please enter the incident details again.");
+                            return;
+                        }
+                    }
+                }
+
+                // Validate again without asking for the valid fields
+                continue;
+            }
+
+            try {
+                RescueIncident incident = incidentManager.reportIncident(request);
+
+                System.out.println("\nIncident successfully reported.");
+                System.out.println("Incident ID: " + incident.getIncidentId());
+                System.out.println("Priority: " + incident.getPriorityLevel()
+                        + " (" + incident.getPriorityScore() + ")");
+
+                saveIncidentData(incident);
+                return;
+
+            } catch (RescueSystemException e) {
+                System.out.println("Report could not be created: " + e.getMessage());
+                return;
             }
         }
     }
+
+
 
     // ---------- View Incident ----------
 
@@ -395,57 +479,65 @@ public class Main {
 
     private static void saveIncidentData(RescueIncident incident) {
         try {
-            fileManager.saveIncidents(INCIDENT_FILE, incidentManager.getSortedIncidents());
+            fileManager.saveIncidents(
+                    INCIDENT_FILE,
+                    incidentManager.getSortedIncidents()
+            );
+
+            System.out.println("[SUCCESS] Incident saved to " + INCIDENT_FILE);
+
         } catch (FileOperationException e) {
-            System.out.println("[File] Incident not saved: " + e.getMessage());
-        }
-        try {
-            dao.saveIncident(incident);
-        } catch (SQLException e) {
-            System.out.println("[DB] " + incident.getIncidentId() + " not saved: " + e.getMessage());
+            System.out.println("[ERROR] Incident could not be saved: " + e.getMessage());
         }
     }
 
     private static void saveAllIncidentData() {
         try {
-            fileManager.saveIncidents(INCIDENT_FILE, incidentManager.getSortedIncidents());
+            fileManager.saveIncidents(
+                    INCIDENT_FILE,
+                    incidentManager.getSortedIncidents()
+            );
+
+            System.out.println("[SUCCESS] All incidents saved.");
+
         } catch (FileOperationException e) {
-            System.out.println("[File] Incidents not saved: " + e.getMessage());
-        }
-        try {
-            for (RescueIncident incident : incidentManager.getSortedIncidents()) {
-                dao.saveIncident(incident);
-            }
-        } catch (SQLException e) {
-            System.out.println("[DB] Incidents not saved: " + e.getMessage());
+            System.out.println("[ERROR] Incidents could not be saved: " + e.getMessage());
         }
     }
 
+    // Save all registered teams to the CSV file
     private static void saveTeamData(RescueTeam team) {
         try {
-            fileManager.saveTeams(TEAM_FILE, teamManager.getTeams());
+            fileManager.saveTeams(
+                    TEAM_FILE,
+                    teamManager.getTeams()
+            );
+
+            System.out.println("[SUCCESS] Team " + team.getTeamId() + " saved.");
+
         } catch (FileOperationException e) {
-            System.out.println("[File] Team not saved: " + e.getMessage());
-        }
-        try {
-            dao.saveTeam(team);
-        } catch (SQLException e) {
-            System.out.println("[DB] " + team.getTeamId() + " not saved: " + e.getMessage());
+            System.out.println("[ERROR] Team could not be saved: " + e.getMessage());
         }
     }
 
     // The incident and the team change together, so the database saves both in one transaction
+// Save the updated incident and team information to CSV files
     private static void saveAssignmentData(RescueIncident incident, RescueTeam team) {
         try {
-            fileManager.saveIncidents(INCIDENT_FILE, incidentManager.getSortedIncidents());
-            fileManager.saveTeams(TEAM_FILE, teamManager.getTeams());
+            fileManager.saveIncidents(
+                    INCIDENT_FILE,
+                    incidentManager.getSortedIncidents()
+            );
+
+            fileManager.saveTeams(
+                    TEAM_FILE,
+                    teamManager.getTeams()
+            );
+
+            System.out.println("[SUCCESS] Incident and team information saved.");
+
         } catch (FileOperationException e) {
-            System.out.println("[File] Not saved: " + e.getMessage());
-        }
-        try {
-            dao.saveAssignment(incident, team);
-        } catch (SQLException e) {
-            System.out.println("[DB] " + incident.getIncidentId() + " not saved: " + e.getMessage());
+            System.out.println("[ERROR] Assignment could not be saved: " + e.getMessage());
         }
     }
 
