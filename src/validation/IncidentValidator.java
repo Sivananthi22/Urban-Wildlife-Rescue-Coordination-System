@@ -147,15 +147,16 @@ public class IncidentValidator implements Validator<IncidentRequest> {
 
         // Phone number must use international format.
         // Example: +94775879309 or +447911123456.
+// Accept Sri Lankan local numbers and international phone numbers.
         String phone = request.getReporterPhone() == null
                 ? "" : request.getReporterPhone().trim();
 
-        if (!phone.matches("^\\+[1-9][0-9]{7,14}$")) {
+        if (!phone.matches("^(?:0[0-9]{9}|\\+[1-9][0-9]{7,14})$")) {
 
             errors.put(
                     "reporterPhone",
-                    "Invalid phone number. Enter an international number "
-                            + "with its country code, e.g. +94775879309."
+                    "Enter a valid phone number. Use 10 digits for a Sri Lankan number "
+                            + "or international format with country code, e.g. +94775879309."
             );
         }
 
@@ -190,14 +191,14 @@ public class IncidentValidator implements Validator<IncidentRequest> {
 
     // Converts the entered condition into an AnimalCondition enum value.
     public AnimalCondition parseCondition(String text)
-            throws InvalidPriorityException {
+            throws InvalidIncidentDataException {
 
         try {
             return AnimalCondition.valueOf(normalise(text));
 
         } catch (IllegalArgumentException e) {
 
-            throw new InvalidPriorityException(
+            throw new InvalidIncidentDataException(
                     "Invalid condition: " + text
                             + " (use injured, trapped, displaced or abandoned)"
             );
@@ -206,14 +207,14 @@ public class IncidentValidator implements Validator<IncidentRequest> {
 
     // Validates the environmental risk level.
     public RiskLevel parseRiskLevel(String text)
-            throws InvalidPriorityException {
+            throws InvalidIncidentDataException {
 
         try {
             return RiskLevel.valueOf(normalise(text));
 
         } catch (IllegalArgumentException e) {
 
-            throw new InvalidPriorityException(
+            throw new InvalidIncidentDataException(
                     "Invalid location risk: " + text
                             + " (use low, medium or high)"
             );

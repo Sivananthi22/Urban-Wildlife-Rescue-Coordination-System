@@ -110,22 +110,26 @@ public class Main {
 
     private static void reportIncident() {
 
-        // Store the information entered by the Coordinator
+        System.out.println("\n=================================================");
+        System.out.println("              REPORT A NEW INCIDENT");
+        System.out.println("=================================================");
+
+        // Collect the initial details. Numbered menus guide the Coordinator.
         String[] details = {
-                ask("Reporter name"),
-                ask("Reporter phone"),
-                ask("Reporter email"),
-                ask("Reporter type (staff/public)"),
-                ask("Animal type (bird/reptile/mammal)"),
-                ask("Condition (injured/trapped/displaced/abandoned)"),
-                ask("Approximate location"),
-                ask("Location risk (low/medium/high)"),
-                ask("Number of animals"),
-                ask("Immediate danger (yes/no)"),
-                ask("Special equipment, separated by ; (or press Enter)")
+                ask("Reporter full name"),
+                askPhone(),
+                ask("Reporter email (example: name@example.com)"),
+                askReporterType(),
+                askAnimalType(),
+                askAnimalCondition(),
+                ask("Approximate location (include area/town and useful landmarks)"),
+                askRiskLevel(),
+                ask("Number of animals affected (enter a whole number)"),
+                askImmediateDanger(),
+                askEquipment()
         };
 
-        // Keep asking only for incorrect information
+        // Validate the details and request corrections only for invalid fields.
         while (true) {
 
             IncidentRequest request = new IncidentRequest(
@@ -134,89 +138,259 @@ public class Main {
                     details[8], details[9], details[10]
             );
 
-            // Check every field and collect all validation errors
             var errors = incidentValidator.validateFields(request);
 
             if (!errors.isEmpty()) {
-
-                System.out.println("\nPlease correct the following details:");
+                System.out.println("\n[VALIDATION] Please check these details:");
 
                 for (var entry : errors.entrySet()) {
                     System.out.println("- " + entry.getValue());
                 }
 
-                if (!ask("\nCorrect these fields? (y/n)").equalsIgnoreCase("y")) {
-                    System.out.println("Incident report cancelled.");
+                if (!ask("Would you like to correct these fields? (y/n)")
+                        .equalsIgnoreCase("y")) {
+                    System.out.println("Incident report cancelled. No incident was created.");
                     return;
                 }
 
-                // Ask only for fields that failed validation
+                // Re-prompt only the fields that failed validation.
                 for (String field : errors.keySet()) {
-
                     switch (field) {
                         case "reporterName" ->
-                                details[0] = ask("Reporter name");
+                                details[0] = ask("Reporter full name");
 
                         case "reporterPhone" ->
-                                details[1] = ask("Reporter phone");
+                                details[1] = askPhone();
 
                         case "reporterEmail" ->
-                                details[2] = ask("Reporter email");
+                                details[2] = ask("Reporter email (example: name@example.com)");
 
                         case "staffMember" ->
-                                details[3] = ask("Reporter type (staff/public)");
+                                details[3] = askReporterType();
 
                         case "animalType" ->
-                                details[4] = ask("Animal type (bird/reptile/mammal)");
+                                details[4] = askAnimalType();
 
                         case "condition" ->
-                                details[5] = ask("Condition (injured/trapped/displaced/abandoned)");
+                                details[5] = askAnimalCondition();
 
                         case "address" ->
-                                details[6] = ask("Approximate location");
+                                details[6] = ask("Approximate location (include area/town and useful landmarks)");
 
                         case "riskLevel" ->
-                                details[7] = ask("Location risk (low/medium/high)");
+                                details[7] = askRiskLevel();
 
                         case "numberOfAnimals" ->
-                                details[8] = ask("Number of animals");
+                                details[8] = ask("Number of animals affected (enter a whole number)");
 
                         case "immediateDanger" ->
-                                details[9] = ask("Immediate danger (yes/no)");
+                                details[9] = askImmediateDanger();
 
                         case "requiredEquipment" ->
-                                details[10] = ask("Special equipment, separated by ;");
+                                details[10] = askEquipment();
 
                         case "all" -> {
-                            System.out.println("Please enter the incident details again.");
+                            System.out.println("[ERROR] The incident request is missing.");
                             return;
                         }
                     }
                 }
 
-                // Validate again without asking for the valid fields
+                // Revalidate all fields while retaining previously valid answers.
                 continue;
+            }
+
+            // Show a summary so the Coordinator can verify the information.
+            displayIncidentSummary(details);
+
+            String confirmation = ask("\nSubmit this incident? (y/n)");
+            if (!confirmation.equalsIgnoreCase("y")) {
+                System.out.println("Incident report cancelled. No incident was created.");
+                return;
             }
 
             try {
                 RescueIncident incident = incidentManager.reportIncident(request);
 
-                System.out.println("\nIncident successfully reported.");
-                System.out.println("Incident ID: " + incident.getIncidentId());
-                System.out.println("Priority: " + incident.getPriorityLevel()
+                System.out.println("\n[SUCCESS] Incident successfully reported.");
+                System.out.println("Incident ID : " + incident.getIncidentId());
+                System.out.println("Priority    : " + incident.getPriorityLevel()
                         + " (" + incident.getPriorityScore() + ")");
 
+                // Save the newly created incident to the CSV file.
                 saveIncidentData(incident);
                 return;
 
             } catch (RescueSystemException e) {
-                System.out.println("Report could not be created: " + e.getMessage());
+                System.out.println("[ERROR] Report could not be created: " + e.getMessage());
                 return;
             }
         }
     }
 
+    // Displays a readable summary before the incident is submitted.
+    private static void displayIncidentSummary(String[] details) {
+        System.out.println("\n=================================================");
+        System.out.println("              INCIDENT SUMMARY");
+        System.out.println("=================================================");
+        System.out.println("Reporter name       : " + details[0]);
+        System.out.println("Phone number        : " + details[1]);
+        System.out.println("Email               : " + details[2]);
+        System.out.println("Reporter type       : " + details[3]);
+        System.out.println("Animal type         : " + details[4]);
+        System.out.println("Animal condition    : " + details[5]);
+        System.out.println("Location            : " + details[6]);
+        System.out.println("Location risk       : " + details[7]);
+        System.out.println("Number of animals   : " + details[8]);
+        System.out.println("Immediate danger    : " + details[9]);
+        System.out.println("Required equipment  : "
+                + (details[10].isBlank() ? "None" : details[10]));
+        System.out.println("=================================================");
+    }
 
+    // Requests a local Sri Lankan number or an international number with country code.
+    private static String askPhone() {
+        System.out.println("\nPhone number guidance:");
+        System.out.println("  Sri Lankan number : 0775879309");
+        System.out.println("  International     : +94775879309");
+        System.out.println("  Other country     : include + and country code");
+        return ask("Reporter phone");
+    }
+
+    // Displays the supported animal categories.
+    private static String askAnimalType() {
+        System.out.println("\nSelect animal type:");
+        System.out.println("1. Bird");
+        System.out.println("2. Reptile");
+        System.out.println("3. Mammal");
+        return askMenuChoice("Animal type", new String[]{
+                "bird", "reptile", "mammal"
+        });
+    }
+
+    // Displays the supported animal conditions with short explanations.
+    private static String askAnimalCondition() {
+        System.out.println("\nSelect animal condition:");
+        System.out.println("1. Injured    - The animal has a physical injury.");
+        System.out.println("2. Trapped    - The animal cannot escape from its location.");
+        System.out.println("3. Displaced  - The animal is away from its natural habitat.");
+        System.out.println("4. Abandoned  - The animal appears to have been left without care.");
+        return askMenuChoice("Animal condition", new String[]{
+                "injured", "trapped", "displaced", "abandoned"
+        });
+    }
+
+    // Displays the reporter categories.
+    private static String askReporterType() {
+        System.out.println("\nSelect reporter type:");
+        System.out.println("1. Staff member");
+        System.out.println("2. Member of the public");
+        return askMenuChoice("Reporter type", new String[]{
+                "staff", "public"
+        });
+    }
+
+    // Displays the location risk levels.
+    private static String askRiskLevel() {
+        System.out.println("\nSelect location risk:");
+        System.out.println("1. Low     - No obvious immediate environmental threat.");
+        System.out.println("2. Medium  - Some potential danger is present.");
+        System.out.println("3. High    - Serious or immediate environmental danger is present.");
+        return askMenuChoice("Location risk", new String[]{
+                "low", "medium", "high"
+        });
+    }
+
+    // Displays the immediate-danger choices.
+    private static String askImmediateDanger() {
+        System.out.println("\nIs the animal in immediate danger?");
+        System.out.println("1. Yes");
+        System.out.println("2. No");
+        return askMenuChoice("Immediate danger", new String[]{
+                "yes", "no"
+        });
+    }
+
+    // Lets the Coordinator select zero or more equipment items by number.
+    private static String askEquipment() {
+        System.out.println("\nAvailable special equipment:");
+        System.out.println("1. Climbing equipment");
+        System.out.println("2. Animal carrier");
+        System.out.println("3. Capture net");
+        System.out.println("4. First aid kit");
+        System.out.println("Enter one or more numbers separated by commas (example: 1,3).");
+        System.out.println("Press Enter if no special equipment is required.");
+
+        while (true) {
+            String choice = ask("Required equipment");
+
+            if (choice.isBlank()) {
+                return "";
+            }
+
+            String[] selections = choice.split(",");
+            StringBuilder result = new StringBuilder();
+            boolean valid = true;
+            boolean[] alreadySelected = new boolean[5];
+
+            for (String selection : selections) {
+                try {
+                    int number = Integer.parseInt(selection.trim());
+
+                    if (number < 1 || number > 4 || alreadySelected[number]) {
+                        valid = false;
+                        break;
+                    }
+
+                    alreadySelected[number] = true;
+
+                    String equipment = switch (number) {
+                        case 1 -> "CLIMBING_EQUIPMENT";
+                        case 2 -> "ANIMAL_CARRIER";
+                        case 3 -> "CAPTURE_NET";
+                        case 4 -> "FIRST_AID_KIT";
+                        default -> throw new IllegalStateException("Unexpected equipment choice");
+                    };
+
+                    if (result.length() > 0) {
+                        result.append(";");
+                    }
+                    result.append(equipment);
+
+                } catch (NumberFormatException e) {
+                    valid = false;
+                    break;
+                }
+            }
+
+            if (valid) {
+                return result.toString();
+            }
+
+            System.out.println("[ERROR] Invalid selection or duplicate item. "
+                    + "Choose numbers 1-4, separated by commas.");
+        }
+    }
+
+    // Reusable numbered-menu method. Returns the selected text value.
+    private static String askMenuChoice(String prompt, String[] options) {
+        while (true) {
+            String choice = ask(prompt + " (1-" + options.length + ")");
+
+            try {
+                int selected = Integer.parseInt(choice);
+
+                if (selected >= 1 && selected <= options.length) {
+                    return options[selected - 1];
+                }
+            } catch (NumberFormatException ignored) {
+                // Show the error below and ask again.
+            }
+
+            System.out.println("[ERROR] Please enter a number from 1 to "
+                    + options.length + ".");
+        }
+    }
 
     // ---------- View Incident ----------
 
@@ -475,7 +649,7 @@ public class Main {
         saveAllIncidentData();
     }
 
-    // ---------- Saving: CSV file and database (each failure is handled on its own) ----------
+    // ---------- Saving: CSV files ----------
 
     private static void saveIncidentData(RescueIncident incident) {
         try {
@@ -520,8 +694,7 @@ public class Main {
         }
     }
 
-    // The incident and the team change together, so the database saves both in one transaction
-// Save the updated incident and team information to CSV files
+    // Save the updated incident and team information to CSV files
     private static void saveAssignmentData(RescueIncident incident, RescueTeam team) {
         try {
             fileManager.saveIncidents(

@@ -40,16 +40,28 @@ public class PriorityCalculator {
         return score;
     }
 
-    public PriorityLevel toLevel(int score) {
+    public PriorityLevel toLevel(int score) throws InvalidPriorityException {
+
+        // Check whether the score is within the valid range.
+        if (score < 0 || score > MAX_SCORE) {
+            throw new InvalidPriorityException(
+                    "Priority score must be between 0 and " + MAX_SCORE
+            );
+        }
+
+        // Determine the priority level based on the score.
         if (score >= 70) {
             return PriorityLevel.CRITICAL;
         }
+
         if (score >= 50) {
             return PriorityLevel.HIGH;
         }
+
         if (score >= 30) {
             return PriorityLevel.MEDIUM;
         }
+
         return PriorityLevel.LOW;
     }
 
