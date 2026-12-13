@@ -1,3 +1,4 @@
+
 import concurrency.ConcurrentProcessor;
 import enums.IncidentStatus;
 import exceptions.FileOperationException;
@@ -23,6 +24,13 @@ import validation.TeamValidator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+
+import enums.AnimalType;
+import enums.RescueSkill;
+import enums.EquipmentType;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 // Console menu of the Rescue Coordinator
 public class Main {
@@ -101,8 +109,6 @@ public class Main {
             System.out.println("No valid data loaded");
         }
     }
-
-    // ---------- Report Incident ----------
 
 
 // ---------- Report Incident ----------
@@ -446,26 +452,256 @@ public class Main {
 
     // ---------- Register Rescue Team ----------
 
-    private static void registerTeam() {
+    // Displays enum options and converts numbered selections into enum values
+    private static <E extends Enum<E>> String askEnumSelections(
+            String title, Class<E> enumClass, boolean required) {
+
+        E[] options = enumClass.getEnumConstants();
+
         while (true) {
-            TeamRequest request = new TeamRequest(
-                    ask("Team ID"), ask("Maximum simultaneous incidents"), "AVAILABLE",
-                    ask("Animal categories, separated by ; (bird/reptile/mammal)"),
-                    ask("Rescue skills, separated by ;"),
-                    ask("Equipment as Name:TYPE, separated by ; (or press Enter)"),
-                    ask("Members as ID:Name:Phone:Email:Specialty, separated by ;"));
-            try {
-                RescueTeam team = teamManager.registerTeam(request);
-                System.out.println("Team " + team.getTeamId() + " registered.");
-                saveTeamData(team);
-                return;
-            } catch (RescueSystemException e) {
-                System.out.println("Team not registered: " + e.getMessage());
-                if (!ask("Correct the details and submit again? (y/n)").equalsIgnoreCase("y")) {
-                    return;
+
+            System.out.println("\n" + title);
+
+            for (int i = 0; i < options.length; i++) {
+                String displayName = options[i].name().replace("_", " ");
+                System.out.println((i + 1) + ". " + displayName);
+            }
+
+            System.out.print("Enter selections separated by commas: ");
+
+            String selectionInput = input.nextLine().trim();
+
+            if (selectionInput.isEmpty()) {
+
+                if (!required) {
+                    return "";
                 }
+
+                System.out.println("[ERROR] Please select at least one option.");
+                continue;
+            }
+
+            try {
+
+                String[] selections = selectionInput.split(",");
+                Set<E> selectedOptions = new LinkedHashSet<>();
+
+                for (String selection : selections) {
+
+                    int choice = Integer.parseInt(selection.trim());
+
+                    if (choice < 1 || choice > options.length) {
+                        throw new IllegalArgumentException();
+                    }
+
+                    selectedOptions.add(options[choice - 1]);
+                }
+
+                StringBuilder result = new StringBuilder();
+
+                for (E option : selectedOptions) {
+
+                    if (result.length() > 0) {
+                        result.append(";");
+                    }
+
+                    result.append(option.name());
+                }
+
+                return result.toString();
+
+            } catch (IllegalArgumentException e) {
+                System.out.println(
+                        "[ERROR] Invalid selection. Please enter the displayed option numbers.");
             }
         }
+    }
+    private static void registerTeam() {
+
+        System.out.println("\n=== Register Rescue Team ===");
+        System.out.println("Please enter the team information.");
+
+        // Validate the team ID before collecting the remaining details.
+        String teamId;
+        while (true) {
+            teamId = ask("Team ID (e.g. TM001)");
+            if (teamId.isBlank()) {
+                System.out.println("[ERROR] Team ID is required.");
+            } else if (teamManager.exists(teamId)) {
+                System.out.println("[ERROR] This team ID is already registered.");
+            } else {
+                break;
+            }
+        }
+
+        // Validate the maximum workload immediately.
+        String maxIncidents;
+        while (true) {
+            maxIncidents = ask("Maximum simultaneous incidents (e.g. 3)");
+            try {
+                if (Integer.parseInt(maxIncidents) <= 0) {
+                    System.out.println("[ERROR] Enter a number greater than zero.");
+                    continue;
+                }
+                break;
+            } catch (NumberFormatException e) {
+                System.out.println("[ERROR] Please enter a valid whole number.");
+            }
+        }
+
+        String animalCategories = askEnumSelections(
+                "Select the animal categories this team can handle:",
+                AnimalType.class, true);
+
+        String skills = askEnumSelections(
+                "Select the rescue skills available:",
+                RescueSkill.class, false);
+
+        String equipment = askEquipmentDetails();
+        String members = askTeamMembers();
+
+        TeamRequest request = new TeamRequest(
+                teamId, maxIncidents, "AVAILABLE",
+                animalCategories, skills, equipment, members);
+
+        try {
+            RescueTeam team = teamManager.registerTeam(request);
+
+            System.out.println("\n[SUCCESS] Rescue team registered successfully.");
+            System.out.println("Team ID: " + team.getTeamId());
+            System.out.println("Status: " + team.getStatus());
+            System.out.println("Maximum simultaneous incidents: "
+                    + team.getMaxSimultaneousIncidents());
+
+            saveTeamData(team);
+
+        } catch (RescueSystemException e) {
+            // This catches remaining business-rule errors, such as an ID already
+            // registered in another team. The user is not asked to re-enter everything.
+            System.out.println("\n[VALIDATION ERROR] Team was not registered: " + e.getMessage());
+        }
+    }
+
+    // Collects rescue team member details individually
+    private static String askTeamMembers() {
+
+        System.out.println("\n=== Team Member Registration ===");
+
+        int memberCount = 0;
+        while (memberCount <= 0) {
+            String count = ask("How many members are in this team?");
+            try {
+                memberCount = Integer.parseInt(count);
+                if (memberCount <= 0) {
+                    System.out.println("[ERROR] Please enter at least one member.");
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("[ERROR] Please enter a valid whole number.");
+            }
+        }
+
+        StringBuilder members = new StringBuilder();
+        Set<String> usedMemberIds = new LinkedHashSet<>();
+
+        for (int i = 1; i <= memberCount; i++) {
+            System.out.println("\n--- Member " + i + " ---");
+
+            String memberId;
+            while (true) {
+                memberId = ask("Member ID (e.g. M001)").toUpperCase();
+                // Accept M01-M99 for existing CSV records and M001-M999 for new records.
+                if (!memberId.matches("M\\d{2,3}")) {
+                    System.out.println("[ERROR] Use M followed by two or three digits (e.g. M001).");
+                } else if (!usedMemberIds.add(memberId)) {
+                    System.out.println("[ERROR] This member ID has already been entered for this team.");
+                } else {
+                    break;
+                }
+            }
+
+            String name;
+            while (true) {
+                name = ask("Full name");
+                if (name.matches("[\\p{L}][\\p{L} .'-]*")) break;
+                System.out.println("[ERROR] Enter a valid name using letters and normal name punctuation.");
+            }
+
+            String phone;
+            while (true) {
+                phone = ask("Phone number");
+                if (phone.matches("(0\\d{9}|\\+\\d{8,15})")) break;
+                System.out.println("[ERROR] Use a valid local number (0771234567) or international number (+94771234567).");
+            }
+
+            String email;
+            while (true) {
+                email = ask("Email address");
+                if (email.matches("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")) break;
+                System.out.println("[ERROR] Please enter a valid email address.");
+            }
+
+            String specialty;
+            while (true) {
+                specialty = ask("Specialty");
+                if (!specialty.isBlank() && !specialty.contains(":") && !specialty.contains(";")) break;
+                System.out.println("[ERROR] Specialty is required and cannot contain ':' or ';'.");
+            }
+
+            if (members.length() > 0) members.append(";");
+            members.append(memberId).append(":")
+                    .append(name.trim()).append(":")
+                    .append(phone.trim()).append(":")
+                    .append(email.trim()).append(":")
+                    .append(specialty.trim());
+        }
+
+        return members.toString();
+    }
+
+    // Collects equipment types and their names
+    private static String askEquipmentDetails() {
+
+        System.out.println("\n=== Equipment Registration ===");
+
+        String selectedTypes = askEnumSelections(
+                "Select the equipment available to this team:",
+                EquipmentType.class,
+                false
+        );
+
+        // Equipment is optional
+        if (selectedTypes.isEmpty()) {
+            System.out.println("No equipment added.");
+            return "";
+        }
+
+        StringBuilder equipmentDetails = new StringBuilder();
+
+        String[] types = selectedTypes.split(";");
+
+        for (String type : types) {
+
+            String displayName = type.replace("_", " ");
+
+            System.out.println("\nSelected equipment: " + displayName);
+
+            String name = ask("Enter equipment name");
+
+            while (name.isBlank()) {
+                System.out.println("[ERROR] Equipment name cannot be empty.");
+                name = ask("Enter equipment name");
+            }
+
+            if (equipmentDetails.length() > 0) {
+                equipmentDetails.append(";");
+            }
+
+            equipmentDetails.append(name.trim())
+                    .append(":")
+                    .append(type);
+        }
+
+        return equipmentDetails.toString();
     }
 
     // ---------- Search Available Teams ----------

@@ -4,132 +4,268 @@ import enums.AnimalType;
 import enums.EquipmentType;
 import enums.RescueSkill;
 import enums.TeamStatus;
-import exceptions.InvalidTeamException;
-import exceptions.RescueSystemException;
 import model.Equipment;
 import model.TeamMember;
+import exceptions.InvalidTeamException;
+import exceptions.RescueSystemException;
 
 import java.util.ArrayList;
 import java.util.List;
 
-// Validate Team Details. Realization: implements Validator.
-// The parse methods check one detail and give back the value, so they are used again after validate().
 public class TeamValidator implements Validator<TeamRequest> {
 
     @Override
     public void validate(TeamRequest request) throws RescueSystemException {
+
         if (request == null) {
-            throw new InvalidTeamException("No team details were given");
+            throw new InvalidTeamException("No team details were provided.");
         }
+
         if (isBlank(request.getTeamId())) {
-            throw new InvalidTeamException("Team ID is missing");
+            throw new InvalidTeamException("Team ID is required.");
         }
+
         parseMaxIncidents(request.getMaxIncidents());
         parseStatus(request.getStatus());
+
         if (parseAnimalCategories(request.getAnimalCategories()).isEmpty()) {
-            throw new InvalidTeamException("The team must handle at least one animal category");
+            throw new InvalidTeamException(
+                    "At least one animal category must be provided.");
         }
+
         parseSkills(request.getSkills());
         parseEquipment(request.getEquipment());
+
         if (parseMembers(request.getMembers()).isEmpty()) {
-            throw new InvalidTeamException("The team must have at least one member");
+            throw new InvalidTeamException(
+                    "At least one team member must be provided.");
         }
     }
 
-    public int parseMaxIncidents(String text) throws InvalidTeamException {
+    // Checks whether a value is null, empty or contains only spaces
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    // Validates and converts the maximum incident capacity
+    public int parseMaxIncidents(String value) throws InvalidTeamException {
+
+        if (isBlank(value)) {
+            throw new InvalidTeamException(
+                    "Maximum incident capacity is required.");
+        }
+
         try {
-            int number = Integer.parseInt(text == null ? "" : text.trim());
-            if (number <= 0) {
-                throw new InvalidTeamException("Maximum number of incidents must be at least 1");
+            int maxIncidents = Integer.parseInt(value.trim());
+
+            if (maxIncidents <= 0) {
+                throw new InvalidTeamException(
+                        "Maximum incident capacity must be greater than zero.");
             }
-            return number;
+
+            return maxIncidents;
+
         } catch (NumberFormatException e) {
-            throw new InvalidTeamException("Maximum number of incidents is not a whole number: " + text);
+            throw new InvalidTeamException(
+                    "Maximum incident capacity must be a valid whole number.");
         }
     }
 
-    public TeamStatus parseStatus(String text) throws InvalidTeamException {
+    // Validates and converts the team status
+    public TeamStatus parseStatus(String value) throws InvalidTeamException {
+
+        if (isBlank(value)) {
+            throw new InvalidTeamException("Team status is required.");
+        }
+
         try {
-            return TeamStatus.valueOf(normalise(text));
+            return TeamStatus.valueOf(normalise(value));
+
         } catch (IllegalArgumentException e) {
-            throw new InvalidTeamException("Invalid team status: " + text
-                    + " (use available, assigned or unavailable)");
+            throw new InvalidTeamException(
+                    "Invalid team status. Use AVAILABLE, ASSIGNED or UNAVAILABLE.");
         }
     }
 
-    public List<AnimalType> parseAnimalCategories(String text) throws InvalidTeamException {
-        List<AnimalType> result = new ArrayList<>();
-        for (String part : split(text)) {
+    // Converts the animal categories into enum values
+    public List<AnimalType> parseAnimalCategories(String value)
+            throws InvalidTeamException {
+
+        List<AnimalType> categories = new ArrayList<>();
+
+        for (String item : splitValues(value, "animal category")) {
             try {
-                result.add(AnimalType.valueOf(normalise(part)));
+                categories.add(AnimalType.valueOf(normalise(item)));
+
             } catch (IllegalArgumentException e) {
-                throw new InvalidTeamException("Invalid animal category: " + part);
+                throw new InvalidTeamException(
+                        "Invalid animal category: " + item
+                                + ". Use BIRD, MAMMAL or REPTILE.");
             }
         }
-        return result;
+
+        return categories;
     }
 
-    public List<RescueSkill> parseSkills(String text) throws InvalidTeamException {
-        List<RescueSkill> result = new ArrayList<>();
-        for (String part : split(text)) {
+    // Converts the rescue skills into enum values
+    public List<RescueSkill> parseSkills(String value)
+            throws InvalidTeamException {
+
+        List<RescueSkill> skills = new ArrayList<>();
+
+        for (String item : splitValues(value, "rescue skill")) {
             try {
-                result.add(RescueSkill.valueOf(normalise(part)));
+                skills.add(RescueSkill.valueOf(normalise(item)));
+
             } catch (IllegalArgumentException e) {
-                throw new InvalidTeamException("Invalid rescue skill: " + part);
+                throw new InvalidTeamException(
+                        "Invalid rescue skill: " + item);
             }
         }
-        return result;
+
+        return skills;
     }
 
-    // Each item is written as Name:TYPE
-    public List<Equipment> parseEquipment(String text) throws InvalidTeamException {
-        List<Equipment> result = new ArrayList<>();
-        for (String part : split(text)) {
-            String[] fields = part.split(":");
-            if (fields.length != 2 || isBlank(fields[0])) {
-                throw new InvalidTeamException("Invalid equipment (use Name:TYPE): " + part);
+    // Validates and creates equipment objects
+    public List<Equipment> parseEquipment(String value)
+            throws InvalidTeamException {
+
+        List<Equipment> equipmentList = new ArrayList<>();
+
+        for (String item : splitValues(value, "equipment")) {
+
+            String[] parts = item.split(":", -1);
+
+            if (parts.length != 2
+                    || isBlank(parts[0])
+                    || isBlank(parts[1])) {
+
+                throw new InvalidTeamException(
+                        "Invalid equipment format: " + item
+                                + ". Use EquipmentName:EQUIPMENT_TYPE.");
             }
+
             try {
-                result.add(new Equipment(fields[0].trim(), EquipmentType.valueOf(normalise(fields[1]))));
+                String name = parts[0].trim();
+                EquipmentType type =
+                        EquipmentType.valueOf(normalise(parts[1]));
+
+                equipmentList.add(new Equipment(name, type));
+
             } catch (IllegalArgumentException e) {
-                throw new InvalidTeamException("Invalid equipment type: " + fields[1].trim());
+                throw new InvalidTeamException(
+                        "Invalid equipment details: " + item);
             }
         }
-        return result;
+
+        return equipmentList;
     }
 
-    // Each member is written as ID:Name:Phone:Email:Specialty
-    public List<TeamMember> parseMembers(String text) throws InvalidTeamException {
-        List<TeamMember> result = new ArrayList<>();
-        for (String part : split(text)) {
-            String[] fields = part.split(":");
-            if (fields.length != 5 || isBlank(fields[0]) || isBlank(fields[1])) {
-                throw new InvalidTeamException("Invalid member (use ID:Name:Phone:Email:Specialty): " + part);
+    // Validates and creates team member objects
+    public List<TeamMember> parseMembers(String value)
+            throws InvalidTeamException {
+
+        List<TeamMember> members = new ArrayList<>();
+
+        for (String item : splitValues(value, "team member")) {
+
+            String[] parts = item.split(":", -1);
+
+            if (parts.length != 5) {
+                throw new InvalidTeamException(
+                        "Invalid team member format. "
+                                + "Please provide ID, Name, Phone, Email and Specialty.");
             }
-            result.add(new TeamMember(fields[1].trim(), fields[2].trim(), fields[3].trim(),
-                    fields[0].trim(), fields[4].trim()));
-        }
-        return result;
-    }
 
-    private List<String> split(String text) {
-        List<String> parts = new ArrayList<>();
-        if (isBlank(text)) {
-            return parts;
-        }
-        for (String part : text.split(";")) {
-            if (!isBlank(part)) {
-                parts.add(part.trim());
+            String memberId = parts[0].trim();
+            String name = parts[1].trim();
+            String phone = parts[2].trim();
+            String email = parts[3].trim();
+            String specialty = parts[4].trim();
+
+            // Validate member ID
+            if (!memberId.matches("(?i)M\\d{2,3}")) {
+                throw new InvalidTeamException(
+                        "Invalid member ID: " + memberId
+                                + ". Use the format M001.");
             }
+
+            // Validate member name
+            if (isBlank(name) || !name.matches("[\\p{L}][\\p{L} .'-]*")) {
+                throw new InvalidTeamException(
+                        "Invalid member name. Please enter a valid full name.");
+            }
+
+            // Validate phone number
+            if (!isValidPhone(phone)) {
+                throw new InvalidTeamException(
+                        "Invalid phone number for member " + memberId
+                                + ". Enter a valid local or international number.");
+            }
+
+            // Validate email address
+            if (!isValidEmail(email)) {
+                throw new InvalidTeamException(
+                        "Invalid email address for member " + memberId + ".");
+            }
+
+            // Validate specialty
+            if (isBlank(specialty)) {
+                throw new InvalidTeamException(
+                        "Specialty is required for member " + memberId + ".");
+            }
+
+            members.add(new TeamMember(
+                    name, phone, email, memberId, specialty));
         }
-        return parts;
+
+        return members;
     }
 
-    private boolean isBlank(String text) {
-        return text == null || text.trim().isEmpty();
+    // Checks whether a phone number follows an accepted format
+    private boolean isValidPhone(String phone) {
+
+        return phone != null
+                && phone.matches("^(0\\d{9}|\\+\\d{8,15})$");
     }
 
-    private String normalise(String text) {
-        return text == null ? "" : text.trim().toUpperCase().replace(' ', '_');
+    // Checks whether an email address has a valid basic format
+    private boolean isValidEmail(String email) {
+
+        return email != null
+                && email.matches(
+                "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    }
+    // Splits multiple values using semicolons
+    private List<String> splitValues(String value, String fieldName)
+            throws InvalidTeamException {
+
+        List<String> values = new ArrayList<>();
+
+        if (isBlank(value)) {
+            return values;
+        }
+
+        String[] parts = value.split(";");
+
+        for (String part : parts) {
+
+            if (isBlank(part)) {
+                throw new InvalidTeamException(
+                        "An empty value was found in the " + fieldName
+                                + " list. Check the separators.");
+            }
+
+            values.add(part.trim());
+        }
+
+        return values;
+    }
+
+    // Normalises enum input to uppercase with underscores
+    private String normalise(String value) {
+        return value.trim()
+                .toUpperCase()
+                .replace(" ", "_");
     }
 }
