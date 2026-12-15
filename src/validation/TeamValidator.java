@@ -21,9 +21,7 @@ public class TeamValidator implements Validator<TeamRequest> {
             throw new InvalidTeamException("No team details were provided.");
         }
 
-        if (isBlank(request.getTeamId())) {
-            throw new InvalidTeamException("Team ID is required.");
-        }
+        validateTeamId(request.getTeamId());
 
         parseMaxIncidents(request.getMaxIncidents());
         parseStatus(request.getStatus());
@@ -45,6 +43,19 @@ public class TeamValidator implements Validator<TeamRequest> {
     // Checks whether a value is null, empty or contains only spaces
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    // Validates the team ID format
+    public void validateTeamId(String value) throws InvalidTeamException {
+
+        if (isBlank(value)) {
+            throw new InvalidTeamException("Team ID is required.");
+        }
+
+        if (!value.trim().matches("(?i)TM\\d{3}")) {
+            throw new InvalidTeamException(
+                    "Invalid Team ID. Use the format TM001.");
+        }
     }
 
     // Validates and converts the maximum incident capacity
@@ -184,42 +195,77 @@ public class TeamValidator implements Validator<TeamRequest> {
             String specialty = parts[4].trim();
 
             // Validate member ID
-            if (!memberId.matches("(?i)M\\d{2,3}")) {
-                throw new InvalidTeamException(
-                        "Invalid member ID: " + memberId
-                                + ". Use the format M001.");
-            }
+            validateMemberId(memberId);
 
             // Validate member name
-            if (isBlank(name) || !name.matches("[\\p{L}][\\p{L} .'-]*")) {
-                throw new InvalidTeamException(
-                        "Invalid member name. Please enter a valid full name.");
-            }
+            validateMemberName(name);
 
             // Validate phone number
-            if (!isValidPhone(phone)) {
-                throw new InvalidTeamException(
-                        "Invalid phone number for member " + memberId
-                                + ". Enter a valid local or international number.");
-            }
+            validateMemberPhone(phone, memberId);
 
             // Validate email address
-            if (!isValidEmail(email)) {
-                throw new InvalidTeamException(
-                        "Invalid email address for member " + memberId + ".");
-            }
+            validateMemberEmail(email, memberId);
 
             // Validate specialty
-            if (isBlank(specialty)) {
-                throw new InvalidTeamException(
-                        "Specialty is required for member " + memberId + ".");
-            }
+            validateMemberSpecialty(specialty, memberId);
 
             members.add(new TeamMember(
                     name, phone, email, memberId, specialty));
         }
 
         return members;
+    }
+
+    // Validates an individual member ID
+    public void validateMemberId(String memberId)
+            throws InvalidTeamException {
+
+        if (isBlank(memberId) || !memberId.trim().matches("(?i)M\\d{2,3}")) {
+            throw new InvalidTeamException(
+                    "Invalid member ID: " + memberId
+                            + ". Use the format M001.");
+        }
+    }
+
+    // Validates an individual member name
+    public void validateMemberName(String name)
+            throws InvalidTeamException {
+
+        if (isBlank(name) || !name.matches("[\\p{L}][\\p{L} .'-]*")) {
+            throw new InvalidTeamException(
+                    "Invalid member name. Please enter a valid full name.");
+        }
+    }
+
+    // Validates an individual member phone number
+    public void validateMemberPhone(String phone, String memberId)
+            throws InvalidTeamException {
+
+        if (!isValidPhone(phone)) {
+            throw new InvalidTeamException(
+                    "Invalid phone number for member " + memberId
+                            + ". Enter a valid local or international number.");
+        }
+    }
+
+    // Validates an individual member email address
+    public void validateMemberEmail(String email, String memberId)
+            throws InvalidTeamException {
+
+        if (!isValidEmail(email)) {
+            throw new InvalidTeamException(
+                    "Invalid email address for member " + memberId + ".");
+        }
+    }
+
+    // Validates an individual member specialty
+    public void validateMemberSpecialty(String specialty, String memberId)
+            throws InvalidTeamException {
+
+        if (isBlank(specialty)) {
+            throw new InvalidTeamException(
+                    "Specialty is required for member " + memberId + ".");
+        }
     }
 
     // Checks whether a phone number follows an accepted format
@@ -236,6 +282,7 @@ public class TeamValidator implements Validator<TeamRequest> {
                 && email.matches(
                 "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
     }
+
     // Splits multiple values using semicolons
     private List<String> splitValues(String value, String fieldName)
             throws InvalidTeamException {
@@ -246,7 +293,7 @@ public class TeamValidator implements Validator<TeamRequest> {
             return values;
         }
 
-        String[] parts = value.split(";");
+        String[] parts = value.split(";", -1);
 
         for (String part : parts) {
 

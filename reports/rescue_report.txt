@@ -1,0 +1,23 @@
+URBAN WILDLIFE RESCUE REPORT
+Columns: ID, animal, priority, team, status, location
+
+Completed incidents (2)
+  INC1004  BIRD     CRITICAL  TM013     COMPLETED            Kandy
+  INC1007  BIRD     LOW       TM016     COMPLETED            Gampaha
+
+Pending incidents (13)
+  INC1005  REPTILE  CRITICAL  -         PENDING_ASSIGNMENT   Kelaniya
+  INC1010  REPTILE  CRITICAL  -         PENDING_ASSIGNMENT   Gampaha
+  INC1008  BIRD     CRITICAL  -         PENDING_ASSIGNMENT   Colombo 07
+  INC1015  REPTILE  CRITICAL  -         PENDING_ASSIGNMENT   Temple Road Kandy
+  INC1001  MAMMAL   CRITICAL  -         PENDING_ASSIGNMENT   Wattala
+  INC1006  BIRD     CRITICAL  -         PENDING_ASSIGNMENT   Near Maharagama Railway
+  INC1002  REPTILE  CRITICAL  -         PENDING_ASSIGNMENT   Wattala
+  INC1003  REPTILE  CRITICAL  TM015     IN_PROGRESS          Wattala
+  INC1009  MAMMAL   CRITICAL  -         PENDING_ASSIGNMENT   Dehiwala
+  INC1013  BIRD     MEDIUM    -         PENDING_ASSIGNMENT   Lake Road Colombo
+  INC1014  MAMMAL   MEDIUM    -         PENDING_ASSIGNMENT   Station Road Galle
+  INC1012  BIRD     MEDIUM    -         PENDING_ASSIGNMENT   Kalutara
+  INC1011  MAMMAL   MEDIUM    -         PENDING_ASSIGNMENT   Negombo
+
+Total incidents: 15

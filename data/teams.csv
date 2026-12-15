@@ -1,4 +1,5 @@
 teamId,maxIncidents,status,animalCategories,skills,equipment,members
-TM006,4,AVAILABLE,BIRD;REPTILE;,BIRD_HANDLING;REPTILE_HANDLING;FIRST_AID;,,M006:Herath:0774568785:herath@gmail.com:Rescuer;
-TM008,3,AVAILABLE,BIRD;MAMMAL;,BIRD_HANDLING;MAMMAL_HANDLING;FIRST_AID;,Large Animal Carrier:ANIMAL_CARRIER;Emergency First Aid Kit:FIRST_AID_KIT;,M008:Tharushi Perera:0771234567:tharushi@gmail.com:Wildlife Rescuer;
-TM010,3,AVAILABLE,BIRD;MAMMAL;,BIRD_HANDLING;MAMMAL_HANDLING;FIRST_AID;TRAPPED_ANIMAL_RESCUE;,Large Animal Carrier:ANIMAL_CARRIER;Emergency First Aid Kit:FIRST_AID_KIT;Rescue Climbing Kit:CLIMBING_EQUIPMENT;,M009:Kasun Perera:0774567892:kasun@gmail.com:Wildlife Rescue;M010:Lolita Joseph:0773215687:lolita@gmail.com:Animal First Aid;M011:Nuwan Silva:0761234567:nuwan@rescue.lk:Climbing and Trapped Animal Rescue;
+TM013,3,AVAILABLE,BIRD,BIRD_HANDLING,Basic first aid kit:FIRST_AID_KIT,M002:Priya Jerson:0778596352:priya.j@gmail.com:Bird Rescue
+TM014,2,AVAILABLE,MAMMAL,MAMMAL_HANDLING;FIRST_AID,Animal carrier:ANIMAL_CARRIER;First aid kit:FIRST_AID_KIT,M003:Amal Perera:0771234567:amal.perera@yahoo.com:Mammal Rescue;M006:Sahan Fernando:0774567890:sahan.fernando@gmail.com:Animal First Aid
+TM015,3,ASSIGNED,REPTILE,REPTILE_HANDLING;TRAPPED_ANIMAL_RESCUE,Capture net:CAPTURE_NET,M004:Nimal Silva:0772345678:nimal.silva@icloud.com:Reptile Rescue;M007:Kasun Perera:0775678901:kasun.perera@yahoo.com:Animal Handling
+TM016,1,AVAILABLE,BIRD;MAMMAL,BIRD_HANDLING;MAMMAL_HANDLING;CLIMBING,Climbing equipment:CLIMBING_EQUIPMENT;Animal carrier:ANIMAL_CARRIER,M005:Kamal Fernando:0773456789:kamal.fernando@gmail.com:Wildlife Rescue

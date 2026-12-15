@@ -101,7 +101,7 @@ public class TeamManager {
     }
 
     // Checks whether a member ID is already registered in any team
-    private boolean memberIdExists(String memberId) {
+    public synchronized boolean memberIdExists(String memberId) {
 
         for (RescueTeam team : teams) {
 

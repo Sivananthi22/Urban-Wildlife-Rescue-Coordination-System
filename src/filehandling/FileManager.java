@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.StringJoiner;
 
 // File handling: reads the teams and incidents from CSV files, writes them back and writes the report.
 // A bad line is caught inside the loop and skipped, so the rest of the file still loads
@@ -158,38 +159,66 @@ public class FileManager {
 
     // ---------- Save ----------
 
-    public void saveTeams(String filePath, List<RescueTeam> teams) throws FileOperationException {
+    public void saveTeams(String filePath, List<RescueTeam> teams)
+            throws FileOperationException {
+
         makeFolder(filePath);
+
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
+
             writer.write("teamId,maxIncidents,status,animalCategories,skills,equipment,members");
             writer.newLine();
+
             for (RescueTeam team : teams) {
-                StringBuilder categories = new StringBuilder();
+
+                // Store animal categories without a trailing separator
+                StringJoiner categories = new StringJoiner(";");
                 for (Object category : team.getAnimalCategories()) {
-                    categories.append(category).append(';');
+                    categories.add(category.toString());
                 }
-                StringBuilder skills = new StringBuilder();
+
+                // Store rescue skills
+                StringJoiner skills = new StringJoiner(";");
                 for (Object skill : team.getSkills()) {
-                    skills.append(skill).append(';');
+                    skills.add(skill.toString());
                 }
-                StringBuilder equipment = new StringBuilder();
+
+                // Store equipment details
+                StringJoiner equipment = new StringJoiner(";");
                 for (Equipment item : team.getEquipment()) {
-                    equipment.append(clean(item.getName())).append(':').append(item.getType()).append(';');
+                    equipment.add(clean(item.getName()) + ":" + item.getType());
                 }
-                StringBuilder members = new StringBuilder();
+
+                // Store team member details
+                StringJoiner members = new StringJoiner(";");
                 for (TeamMember member : team.getMembers()) {
-                    members.append(clean(member.getMemberId())).append(':').append(clean(member.getName()))
-                            .append(':').append(clean(member.getPhone())).append(':')
-                            .append(clean(member.getEmail())).append(':')
-                            .append(clean(member.getSpecialty())).append(';');
+
+                    members.add(
+                            clean(member.getMemberId()) + ":"
+                                    + clean(member.getName()) + ":"
+                                    + clean(member.getPhone()) + ":"
+                                    + clean(member.getEmail()) + ":"
+                                    + clean(member.getSpecialty())
+                    );
                 }
-                writer.write(team.getTeamId() + "," + team.getMaxSimultaneousIncidents() + ","
-                        + team.getStatus() + "," + categories + "," + skills + ","
-                        + equipment + "," + members);
+
+                // Write the complete team record
+                writer.write(
+                        team.getTeamId() + ","
+                                + team.getMaxSimultaneousIncidents() + ","
+                                + team.getStatus() + ","
+                                + categories + ","
+                                + skills + ","
+                                + equipment + ","
+                                + members
+                );
+
                 writer.newLine();
             }
+
         } catch (IOException e) {
-            throw new FileOperationException("Cannot write " + filePath + ": " + e.getMessage());
+            throw new FileOperationException(
+                    "Cannot write " + filePath + ": " + e.getMessage());
         }
     }
 

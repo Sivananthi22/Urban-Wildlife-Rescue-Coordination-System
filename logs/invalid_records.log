@@ -39,3 +39,9 @@ data/teams.csv line 4: Invalid member ID: M04. Use the format M001.
 data/teams.csv line 2: Invalid member ID: M01. Use the format M001.
 data/teams.csv line 3: Invalid member ID: M03. Use the format M001.
 data/teams.csv line 4: Invalid member ID: M04. Use the format M001.
+data/teams.csv line 2: An empty value was found in the animal category list. Check the separators.
+data/teams.csv line 3: An empty value was found in the animal category list. Check the separators.
+data/teams.csv line 4: An empty value was found in the animal category list. Check the separators.
+data/teams.csv line 5: An empty value was found in the animal category list. Check the separators.
+data/teams.csv line 6: An empty value was found in the animal category list. Check the separators.
+data/teams.csv line 2: An empty value was found in the animal category list. Check the separators.
