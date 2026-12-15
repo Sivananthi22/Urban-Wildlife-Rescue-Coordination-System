@@ -20,4 +20,8 @@ Pending incidents (13)
   INC1012  BIRD     MEDIUM    -         PENDING_ASSIGNMENT   Kalutara
   INC1011  MAMMAL   MEDIUM    -         PENDING_ASSIGNMENT   Negombo
 
-Total incidents: 15
+REPORT SUMMARY
+------------------------------
+Total incidents     : 15
+Completed incidents : 2
+Pending incidents   : 13

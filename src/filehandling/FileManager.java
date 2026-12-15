@@ -286,7 +286,11 @@ public class FileManager {
         report.append("Pending incidents (").append(pendingCount).append(")").append(System.lineSeparator());
         report.append(pendingCount == 0 ? "  None" + System.lineSeparator() : pending.toString());
         report.append(System.lineSeparator());
-        report.append("Total incidents: ").append(incidents.size()).append(System.lineSeparator());
+        report.append("REPORT SUMMARY").append(System.lineSeparator());
+        report.append("------------------------------").append(System.lineSeparator());
+        report.append("Total incidents     : ").append(incidents.size()).append(System.lineSeparator());
+        report.append("Completed incidents : ").append(completedCount).append(System.lineSeparator());
+        report.append("Pending incidents   : ").append(pendingCount).append(System.lineSeparator());
         return report.toString();
     }
 
